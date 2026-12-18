@@ -16,6 +16,7 @@ sealed record EngineStatus(bool Keyboard, int Lamps, int[]? Bindings, string Aud
 /// watches key presses when a key effect is selected, renders the selected effect (or the
 /// layers of the selected layered preset) 30 times a second and sends it. Whenever it stops
 /// driving the lights (disabled, silence, exit, error) it tells the keyboard to run its own effect again.
+/// While disabled it also closes the keyboard and does not look for it.
 /// </summary>
 sealed class Engine : IDisposable
 {
@@ -138,6 +139,8 @@ sealed class Engine : IDisposable
                         needsAudio |= e?.NeedsAudio == true;
                         needsKeys |= e?.NeedsKeys == true;
                     }
+                    // Switched off, the app uses nothing: no sound, no key presses, no keyboard.
+                    if (!s.Enabled) needsAudio = needsKeys = false;
                 }
                 bool fast = false; // true while there is something to do 30 times a second
                 string audioState = "unavailable";
@@ -170,15 +173,17 @@ sealed class Engine : IDisposable
                     }
 
                     // Key presses are only watched while a key effect is running.
-                    _keys.SetWanted(s.Enabled && needsKeys);
+                    _keys.SetWanted(needsKeys);
 
-                    if (_reconnect)
+                    // Switched off, the keyboard is handed back and closed, so it runs its own
+                    // lighting and other programs (the official configurator) can have it.
+                    if (_reconnect || !s.Enabled)
                     {
                         _reconnect = false;
-                        CloseKeyboard();
+                        if (_keyboard != null) CloseKeyboard();
                         nextKeyboardTry = 0;
                     }
-                    if (_keyboard == null && now >= nextKeyboardTry)
+                    if (s.Enabled && _keyboard == null && now >= nextKeyboardTry)
                     {
                         nextKeyboardTry = now + RetryMs;
                         nextPing = now + RetryMs;

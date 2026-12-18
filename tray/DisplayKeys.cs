@@ -59,7 +59,12 @@ sealed class DisplayKeyWriter : IDisposable
         _wake.Set();
     }
 
-    public void KeyboardLost() => _keyboard = false;
+    /// <summary>The engine closed the keyboard (unplugged, sleep, switched off): write nothing until it is found again.</summary>
+    public void KeyboardLost()
+    {
+        _keyboard = false;
+        _wake.Set();
+    }
 
     void SettingsChanged()
     {
@@ -107,7 +112,8 @@ sealed class DisplayKeyWriter : IDisposable
             }
             if (!_keyboard)
             {
-                _problem = "The keyboard is not connected.";
+                _problem = _store.Current.Enabled ? "The keyboard is not connected."
+                    : "Effects are switched off, so the app leaves the keyboard alone. The pictures go out when they are switched on.";
                 _wake.WaitOne();
                 continue;
             }
@@ -127,7 +133,7 @@ sealed class DisplayKeyWriter : IDisposable
                 {
                     var key = composedFrom[k];
                     byte[] picture = pictures[k]!;
-                    if (_stop || !Equals(Wanted(k), key)) break; // changed meanwhile: start over once it settles
+                    if (_stop || !_keyboard || !Equals(Wanted(k), key)) break; // changed or closed meanwhile: start over later
                     int id = FirstKeyId + k;
                     if (_onKeyboard[k] == null && link.Holds(id, picture, Size, Size))
                     {

@@ -67,7 +67,8 @@ are playing a made-up song and the typing effects watch made-up typing.
 3. Start `DarkMountStudio.exe`. An icon appears in the tray:
    - **Double-click** the icon, or choose **Open settings**, to open the page at
      <http://localhost:4173>.
-   - **Enabled** switches the effects on and off.
+   - **Enabled** switches the effects on and off. Switched off, the app lets go of the keyboard:
+     it runs its own lighting, and other programs such as the official configurator can use it.
    - **Start with Windows** adds or removes the app from your startup programs.
 
 If Windows *Dynamic Lighting* is switched on for the keyboard, switch it off. It competes for the

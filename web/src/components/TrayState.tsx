@@ -13,10 +13,11 @@ export function StatusLine() {
   let text = 'Looking for the tray app…';
   let ok: boolean | null = null;
   if (loaded) {
-    ok = reachable && !!status?.keyboard;
+    ok = reachable && (!enabled || !!status?.keyboard);
     if (!reachable) text = 'The Dark Mount Studio tray app is not answering — start it to light the keyboard. The preview below still works.';
+    else if (!enabled) text = 'Tray app running — effects switched off, so it leaves the keyboard alone and the keyboard runs its own lighting.';
     else if (!status?.keyboard) text = 'Tray app running — keyboard not found. Plug it in and it will be picked up.';
-    else text = `Tray app running — ${status.lamps} lights connected${enabled ? '' : ', effects switched off'}. You can close this tab; the effect keeps running.`;
+    else text = `Tray app running — ${status.lamps} lights connected. You can close this tab; the effect keeps running.`;
   }
   const saveProblem = reachable ? status?.settingsProblem : '';
   return (
@@ -31,9 +32,11 @@ export function StatusLine() {
 export function AudioState() {
   const reachable = useStore((s) => s.reachable);
   const audio = useStore((s) => s.status?.audio);
+  const enabled = useStore((s) => s.settings.enabled);
   return (
     <Hint>
       {!reachable ? 'The tray app is not running, so there is no sound to show.'
+        : !enabled ? 'Effects are switched off, so the tray app is not listening.'
         : audio === 'listening' ? 'Listening to what this PC is playing.'
         : audio === 'silent' ? 'Nothing is playing right now.'
         : 'The tray app cannot capture this PC’s sound output.'}
